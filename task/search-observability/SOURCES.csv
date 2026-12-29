@@ -1,0 +1,18 @@
+id,path,kind,origin,author,license,ai_training_allowed,redistribution,notes
+S01,instruction.md,specification,original work for this task,Halcyon,MIT,yes,yes,Task statement and acceptance contract
+S02,app/searchobs/,source code (baseline),original work for this task,Halcyon,MIT,yes,yes,Intentionally no-observability baseline service
+S03,instrument/searchobs_obs.py,source code (reference solution),original work for this task,Halcyon,MIT,yes,yes,Reference observability layer; scores 47/47
+S04,instrument/probe_searchobs.py,synthetic probe,original work for this task,Halcyon,MIT,yes,yes,Synthetic probe (fixed query and ranker version check)
+S05,deploy/,deployment configs,original work for this task,Halcyon,MIT,yes,yes,Grafana dashboard + Prometheus rules + Alertmanager + OTel Collector (synthetic)
+S06,tests/grade.py,grading tests,original work for this task,Halcyon,MIT,yes,yes,47 hidden checks; SCORE=47/47 on reference and 0/47 on empty
+S07,tests/mutation_searchobs.py,mutation runner,original work for this task,Halcyon,MIT,yes,yes,18 non-equivalent mutants plus 2 documented equivalents
+S08,tests/check_env.sh;tests/check_pack.sh;tests/test.sh,test scripts,original work for this task,Halcyon,MIT,yes,yes,Environment/pack checks and AC2 oracle+empty entry
+S09,environment/seed_searchobs.py,synthetic dataset generator,original work for this task,Halcyon,MIT,yes,yes,Fixed seed 17330: 100000 products / 30000 queries / 500000 clicks / 4 ranker versions / 3 experiments; no real records
+S10,environment/Dockerfile,image definition,original work for this task,Halcyon,MIT,yes,yes,Pulls python:3.11-slim-bookworm at build time; stdlib only
+S11,slo/,frozen SLO,original work for this task,Halcyon,MIT,yes,yes,Frozen SLO and label allowlist
+S12,faults/,fault scenarios,original work for this task,Halcyon,MIT,yes,yes,Six fault scenarios and faultctl
+S13,loadgen/,load generator,original work for this task,Halcyon,MIT,yes,yes,Deterministic query stream
+S14,docs/,documentation and evidence,original work for this task,Halcyon,MIT,yes,yes,Milestones / mutation report / trial record / timeline
+S15,scripts/,local tooling,original work for this task,Halcyon,MIT,yes,yes,check_trace / audit_searchobs / check_sources
+S16,licenses/,third-party notices,original compilation,Halcyon,MIT,yes,yes,MIT and PSF-2.0 notices
+S17,environment/Dockerfile,container base (runtime),Docker Hub official image,Python Software Foundation,PSF-2.0,yes,n/a (pulled at run time),python:3.11-slim-bookworm image; not redistributed

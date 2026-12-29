@@ -1,0 +1,25 @@
+schema_version = "1.4"
+
+[task]
+name = "search-observability/17330"
+description = "Build the observability layer for searchobs-v0: OpenTelemetry tracing, bounded-label Prometheus metrics, Grafana dashboards, Alertmanager rules, redacted JSON logs, synthetic probes and runbooks across six fault scenarios."
+authors = [{ name = "SearchObs Task Authors" }]
+keywords = ["observability", "search", "recommendation", "opentelemetry", "prometheus", "grafana", "alertmanager"]
+
+[metadata]
+difficulty = "expert"
+category = "observability"
+tags = ["observability", "search", "recommendation", "opentelemetry", "prometheus", "grafana", "alertmanager"]
+language = "python"
+
+[verifier]
+timeout_sec = 3600.0
+
+[agent]
+timeout_sec = 14400.0
+
+[environment]
+network_mode = "no-network"
+cpus = 4
+memory_mb = 8192
+storage_mb = 20480

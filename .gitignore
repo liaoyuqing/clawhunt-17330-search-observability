@@ -1,0 +1,19 @@
+# Delivery-side handoff files (not part of the task repository)
+REQUIREMENT.md
+session-id.txt
+REVIEW.md
+REVIEW-ROUND-*.md
+BLOCKER.md
+HANDOFF.md
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Delivery-side draft text (not part of the task repository)
+17330-v1.draft.md
+
+# Local delivery-side logs (not part of the task repository)
+clean-logs/
+draft-result.json

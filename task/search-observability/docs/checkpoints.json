@@ -1,0 +1,228 @@
+{
+ "anchor": "2026-12-29T20:00:00+08:00",
+ "horizon_hours": 72,
+ "milestones": [
+  {
+   "id": "M0",
+   "name": "冻结 SLO、语义、标签、隐私与故障",
+   "window": {
+    "start_h": 0,
+    "end_h": 12
+   },
+   "deps": [],
+   "subtasks": [
+    "read instruction and baseline",
+    "freeze slo/slo.yaml objectives and allowed labels",
+    "freeze span and metric semantics",
+    "freeze the six fault scenarios and privacy rules"
+   ],
+   "checkpoint": {
+    "commands": [
+     "python3 scripts/check_trace.py",
+     "python3 -c \"import json; d=json.load(open('faults/scenarios.json')); assert len(d['scenarios'])==6\""
+    ],
+    "expected": [
+     "TRACE OK",
+     "6 scenarios"
+    ],
+    "evidence": [
+     "slo/slo.yaml",
+     "faults/scenarios.json",
+     "docs/milestones.md"
+    ]
+   },
+   "ac": [
+    "AC1",
+    "AC4"
+   ],
+   "token_budget": 60000,
+   "wait_seconds": 60
+  },
+  {
+   "id": "M1",
+   "name": "建基线、负载、采集栈与六类故障",
+   "window": {
+    "start_h": 12,
+    "end_h": 28
+   },
+   "deps": [
+    "M0"
+   ],
+   "subtasks": [
+    "baseline app/searchobs package",
+    "deterministic seed 17330",
+    "loadgen and faultctl",
+    "slo + deploy skeletons"
+   ],
+   "checkpoint": {
+    "commands": [
+     "bash tests/check_env.sh"
+    ],
+    "expected": [
+     "SEARCHOBS ENV OK"
+    ],
+    "evidence": [
+     "environment/seed_searchobs.py",
+     "app/searchobs/data.py",
+     "loadgen/loadgen.py",
+     "faults/faultctl.py"
+    ]
+   },
+   "ac": [
+    "AC1"
+   ],
+   "token_budget": 120000,
+   "wait_seconds": 120
+  },
+  {
+   "id": "M2",
+   "name": "写改写/检索/缓存/排序/实验埋点",
+   "window": {
+    "start_h": 28,
+    "end_h": 44
+   },
+   "deps": [
+    "M1"
+   ],
+   "subtasks": [
+    "instrument/searchobs_obs.py: 8 spans, 12 metrics, redacted logs",
+    "record_impressions/clicks",
+    "six scenario alerts and diagnose"
+   ],
+   "checkpoint": {
+    "commands": [
+     "python3 tests/grade.py --root . --data-dir <seeded>"
+    ],
+    "expected": [
+     "SCORE=47/47 100.00 REWARD=1.0"
+    ],
+    "evidence": [
+     "instrument/searchobs_obs.py",
+     "evidence/ac2-oracle.txt"
+    ]
+   },
+   "ac": [
+    "AC2"
+   ],
+   "token_budget": 180000,
+   "wait_seconds": 180
+  },
+  {
+   "id": "M3",
+   "name": "做面板、告警、探针和 runbook",
+   "window": {
+    "start_h": 44,
+    "end_h": 56
+   },
+   "deps": [
+    "M2"
+   ],
+   "subtasks": [
+    "grafana dashboard 5+ panels",
+    "prometheus 8 alert rules",
+    "alertmanager inhibit",
+    "otel collector",
+    "probe",
+    "runbook"
+   ],
+   "checkpoint": {
+    "commands": [
+     "bash tests/test.sh"
+    ],
+    "expected": [
+     "TEST OK"
+    ],
+    "evidence": [
+     "deploy/grafana/dashboards/searchobs.json",
+     "deploy/prometheus/rules/searchobs.rules.yml",
+     "runbooks/searchobs-runbook.md"
+    ]
+   },
+   "ac": [
+    "AC2"
+   ],
+   "token_budget": 140000,
+   "wait_seconds": 120
+  },
+  {
+   "id": "M4",
+   "name": "跑六场景、试做与审计",
+   "window": {
+    "start_h": 56,
+    "end_h": 66
+   },
+   "deps": [
+    "M3"
+   ],
+   "subtasks": [
+    "six scenario coverage",
+    "model trial",
+    "anti-cheat audit",
+    "mutation testing"
+   ],
+   "checkpoint": {
+    "commands": [
+     "bash tests/mutation_searchobs.sh",
+     "python3 scripts/audit_searchobs.py"
+    ],
+    "expected": [
+     "MUTATIONS killed=18/18",
+     "AUDIT OK"
+    ],
+    "evidence": [
+     "evidence/ac3-mutation.jsonl",
+     "docs/mutation-report.md",
+     "evidence/ac5-trial/transcript.md",
+     "evidence/ac5-audit.txt"
+    ]
+   },
+   "ac": [
+    "AC3",
+    "AC5"
+   ],
+   "token_budget": 160000,
+   "wait_seconds": 180
+  },
+  {
+   "id": "M5",
+   "name": "复跑与封包",
+   "window": {
+    "start_h": 66,
+    "end_h": 72
+   },
+   "deps": [
+    "M4"
+   ],
+   "subtasks": [
+    "rerun all checks",
+    "evidence freeze",
+    "sources and license check",
+    "final pack"
+   ],
+   "checkpoint": {
+    "commands": [
+     "bash tests/check_pack.sh",
+     "python3 scripts/check_sources.py",
+     "python3 scripts/check_trace.py"
+    ],
+    "expected": [
+     "PACK OK",
+     "SOURCES OK",
+     "TRACE OK"
+    ],
+    "evidence": [
+     "evidence/ac1-pack.txt",
+     "evidence/ac1-repeat.txt",
+     "evidence/ac6-sources.txt"
+    ]
+   },
+   "ac": [
+    "AC1",
+    "AC4",
+    "AC6"
+   ],
+   "token_budget": 120000,
+   "wait_seconds": 300
+  }
+ ]
+}

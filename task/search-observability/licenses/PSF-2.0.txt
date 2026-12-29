@@ -1,0 +1,6 @@
+Python Software Foundation License Version 2
+
+SPDX-License-Identifier: PSF-2.0
+
+The python:3.11-slim-bookworm base image is pulled at build time and not redistributed by this repository.
+Full text: https://docs.python.org/3/license.html

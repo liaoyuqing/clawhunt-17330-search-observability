@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="680" viewBox="0 0 820 680" font-family="Arial, sans-serif" font-size="13">
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="1" markerHeight="1" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#333"/></marker></defs>
+  <rect x="30" y="20" width="480" height="46" rx="6" fill="#eef2f7" stroke="#44546a"/>
+  <text x="40" y="48">M0 冻结 SLO、语义、标签、隐私与故障 (H0-H12)</text>
+  <rect x="30" y="130" width="480" height="46" rx="6" fill="#eef2f7" stroke="#44546a"/>
+  <text x="40" y="158">M1 建基线、负载、采集栈与六类故障 (H12-H28)</text>
+  <line x1="270" y1="96" x2="270" y2="128" stroke="#333" marker-end="url(#arrow)"/>
+  <rect x="30" y="240" width="480" height="46" rx="6" fill="#eef2f7" stroke="#44546a"/>
+  <text x="40" y="268">M2 写改写/检索/缓存/排序/实验埋点 (H28-H44)</text>
+  <line x1="270" y1="206" x2="270" y2="238" stroke="#333" marker-end="url(#arrow)"/>
+  <rect x="30" y="350" width="480" height="46" rx="6" fill="#eef2f7" stroke="#44546a"/>
+  <text x="40" y="378">M3 做面板、告警、探针和 runbook (H44-H56)</text>
+  <line x1="270" y1="316" x2="270" y2="348" stroke="#333" marker-end="url(#arrow)"/>
+  <rect x="30" y="460" width="480" height="46" rx="6" fill="#eef2f7" stroke="#44546a"/>
+  <text x="40" y="488">M4 跑六场景、试做与审计 (H56-H66)</text>
+  <line x1="270" y1="426" x2="270" y2="458" stroke="#333" marker-end="url(#arrow)"/>
+  <rect x="30" y="570" width="480" height="46" rx="6" fill="#eef2f7" stroke="#44546a"/>
+  <text x="40" y="598">M5 复跑与封包 (H66-H72)</text>
+  <line x1="270" y1="536" x2="270" y2="568" stroke="#333" marker-end="url(#arrow)"/>
+  <text x="540" y="80">Legend: M0 → M1 → M2 → M3 → M4 → M5 (strict chain); see docs/dependency.mmd for details.</text>
+</svg>

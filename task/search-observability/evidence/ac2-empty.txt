@@ -1,0 +1,50 @@
+$ python tests/grade.py --root <empty-submission> --data-dir <seeded-data-dir>
+[FAIL] file.obsmodule :: missing instrument/searchobs_obs.py
+[FAIL] api.observability :: class Observability
+[FAIL] api.search_fields :: keys=results,result_count,trace_id,experiment_group,ranker_version count>=1
+[FAIL] trace.span_count :: n=0
+[FAIL] trace.names :: missing=['search.request', 'query.rewrite', 'retrieval.search', 'cache.get', 'ranker.score', 'diversity.rerank', 'experiment.assign', 'recommend.recall']
+[FAIL] trace.single_trace :: trace_ids=0
+[FAIL] trace.single_root :: roots=0
+[FAIL] trace.parent_exists :: orphans=[]
+[FAIL] trace.traceparent :: traceparent on non-root spans
+[FAIL] trace.index_version_attr :: retrieval attr index_version=idx-0001
+[FAIL] trace.ranker_version_attr :: ranker.score attr ranker_version
+[FAIL] metrics.required_names :: missing=['search_requests_total', 'search_request_duration_seconds', 'search_errors_total', 'search_zero_result_rate', 'search_click_through_rate', 'search_index_lag_seconds']
+[FAIL] metrics.label_allowlist :: bad=[]
+[FAIL] metrics.no_forbidden_values :: bad=[]
+[FAIL] metrics.zero_result_denominator :: TypeError("'NoneType' object is not callable")
+[FAIL] metrics.ctr_math :: TypeError("'NoneType' object is not callable")
+[FAIL] metrics.index_lag :: TypeError("'NoneType' object is not callable")
+[FAIL] metrics.cache_hit :: TypeError("'NoneType' object is not callable")
+[FAIL] metrics.ranker_timeout_fallback :: TypeError("'NoneType' object is not callable")
+[FAIL] metrics.experiment_ratio :: TypeError("'NoneType' object is not callable")
+[FAIL] metrics.coverage :: value=None
+[FAIL] metrics.diversity :: value=None
+[FAIL] logs.keys :: n=0
+[FAIL] logs.no_raw_query_user :: redacted
+[FAIL] logs.query_hash :: sha256 prefix af7f625347a11038
+[FAIL] dashboards.json :: panels=0
+[FAIL] dashboards.titles :: five categories
+[FAIL] dashboards.targets :: panel targets
+[FAIL] alerts.names :: missing=['SearchLatencyBurn', 'SearchErrorBurn', 'SearchZeroResultSpike', 'SearchCtrDrop', 'SearchIndexLag', 'SearchRankerFallback', 'SearchCacheBreakdown', 'SearchExperimentRatio']
+[FAIL] alerts.for_and_annotations :: for/severity/runbook_url
+[FAIL] alerts.inhibition :: inhibit+routes
+[FAIL] probe.healthy :: exit0 ok
+[FAIL] probe.detects_wrong_ranker :: exit!=0 on wrong ranker
+[FAIL] runbook.query :: keyword
+[FAIL] runbook.rollback_index :: keyword
+[FAIL] runbook.rollback_ranker :: keyword
+[FAIL] runbook.disable_experiment :: keyword
+[FAIL] runbook.clear_cache :: keyword
+[FAIL] runbook.verify :: keyword
+[FAIL] scenario.index_lag :: TypeError("'NoneType' object is not callable")
+[FAIL] scenario.cache_breakdown :: TypeError("'NoneType' object is not callable")
+[FAIL] scenario.ranker_timeout :: TypeError("'NoneType' object is not callable")
+[FAIL] scenario.synonym_pollution :: TypeError("'NoneType' object is not callable")
+[FAIL] scenario.zero_result_storm :: TypeError("'NoneType' object is not callable")
+[FAIL] scenario.query_log_leak :: TypeError("'NoneType' object is not callable")
+[FAIL] otel.collector :: missing
+[FAIL] privacy.no_leak_in_files :: artifact scan files=0
+SCORE=0/47 0.00 REWARD=0.0
+EXIT=1

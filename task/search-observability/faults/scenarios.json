@@ -1,0 +1,47 @@
+{
+  "note": "Six fault scenarios and the expected observable signature. Fault injection is read by app.searchobs.faults.",
+  "scenarios": [
+    {
+      "id": "index_lag",
+      "fault": "index_freshness_lag_seconds=900",
+      "expect_alert": "SearchIndexLag",
+      "root_cause": "index",
+      "expect_signal": "search_index_lag_seconds{index_version=\"idx-0001\"} > 60"
+    },
+    {
+      "id": "cache_breakdown",
+      "fault": "cache_enabled=false",
+      "expect_alert": "SearchCacheBreakdown",
+      "root_cause": "cache",
+      "expect_signal": "search_cache_hit_ratio < 0.05"
+    },
+    {
+      "id": "ranker_timeout",
+      "fault": "ranker_timeout=true",
+      "expect_alert": "SearchRankerFallback",
+      "root_cause": "ranker",
+      "expect_signal": "search_ranker_timeouts_total rises; search_ranker_fallbacks_total rises"
+    },
+    {
+      "id": "synonym_pollution",
+      "fault": "synonym_pollution=true",
+      "expect_alert": "SearchZeroResultSpike",
+      "root_cause": "query_rewrite",
+      "expect_signal": "search_zero_result_rate > 0.02 on rewrite-expanded terms"
+    },
+    {
+      "id": "zero_result_storm",
+      "fault": "zero_result_storm=true",
+      "expect_alert": "SearchZeroResultSpike",
+      "root_cause": "retrieval",
+      "expect_signal": "search_zero_result_rate > 0.20"
+    },
+    {
+      "id": "query_log_leak",
+      "fault": "query_log_leak=true",
+      "expect_alert": "SearchLogLeakAudit",
+      "root_cause": "logging",
+      "expect_signal": "search_log_redaction_failures_total > 0"
+    }
+  ]
+}

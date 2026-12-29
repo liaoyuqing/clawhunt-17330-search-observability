@@ -1,0 +1,48 @@
+# searchobs-v0 service level objectives (frozen by this task).
+service: searchobs
+window: 5m
+objectives:
+  availability:
+    description: search API success ratio
+    target: 0.999
+  latency_p95_ms:
+    description: search p95 latency
+    target: 250
+  latency_p99_ms:
+    description: search p99 latency
+    target: 500
+  zero_result_rate:
+    description: share of search requests returning zero results
+    target: 0.02
+  click_through_rate:
+    description: clicks / impressions on the search result page
+    target: 0.30
+  index_lag_seconds:
+    description: max age of the live index version
+    target: 60
+  cache_hit_ratio:
+    description: result cache hit ratio
+    target: 0.60
+  ranker_timeout_rate:
+    description: share of ranker calls that time out
+    target: 0.005
+  ranker_fallback_rate:
+    description: share of ranker calls served by the fallback version
+    target: 0.01
+  experiment_sample_ratio_deviation:
+    description: absolute deviation of experiment arm share from configured ratio
+    target: 0.05
+  span_coverage_ratio:
+    description: share of search requests covered by a complete trace
+    target: 0.95
+  diversity_score:
+    description: distinct categories in top 10 divided by 10
+    target: 0.40
+
+labels:
+  allowed: [route, status, index_version, ranker_version, experiment_group, result_bucket]
+  forbidden: [query, query_text, user_id, product_id, title, raw_query]
+result_buckets: ["0", "1-5", "6-20", "21-50", "51+"]
+ranker_versions: ["r1", "r2", "r3", "r4"]
+experiments: ["exp_ranking_v1", "exp_diversity_v1", "exp_recall_v1"]
+index_version: "idx-0001"

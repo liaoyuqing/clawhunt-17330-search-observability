@@ -1,0 +1,84 @@
+groups:
+  - name: searchobs-slo
+    rules:
+      - alert: SearchLatencyBurn
+        expr: histogram_quantile(0.95, sum(rate(search_request_duration_seconds_bucket[5m])) by (le)) > 0.25
+        for: 2m
+        labels:
+          severity: critical
+          service: searchobs
+        annotations:
+          summary: "searchobs p95 latency burn"
+          runbook_url: runbooks/searchobs-runbook.md#latency
+      - alert: SearchErrorBurn
+        expr: sum(rate(search_errors_total[5m])) / sum(rate(search_requests_total[5m])) > 0.001
+        for: 2m
+        labels:
+          severity: critical
+          service: searchobs
+        annotations:
+          summary: "searchobs error burn rate"
+          runbook_url: runbooks/searchobs-runbook.md#errors
+      - alert: SearchZeroResultSpike
+        expr: search_zero_result_rate > 0.02
+        for: 5m
+        labels:
+          severity: warning
+          service: searchobs
+        annotations:
+          summary: "searchobs zero-result spike"
+          runbook_url: runbooks/searchobs-runbook.md#zero-result
+      - alert: SearchCtrDrop
+        expr: search_click_through_rate < 0.30
+        for: 10m
+        labels:
+          severity: warning
+          service: searchobs
+        annotations:
+          summary: "searchobs click-through drop"
+          runbook_url: runbooks/searchobs-runbook.md#ctr
+      - alert: SearchIndexLag
+        expr: search_index_lag_seconds > 60
+        for: 1m
+        labels:
+          severity: critical
+          service: searchobs
+        annotations:
+          summary: "searchobs index lag exceeds SLO"
+          runbook_url: runbooks/searchobs-runbook.md#index
+      - alert: SearchRankerFallback
+        expr: increase(search_ranker_timeouts_total[5m]) > 0 or increase(search_ranker_fallbacks_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: searchobs
+        annotations:
+          summary: "searchobs ranker timeout and fallback"
+          runbook_url: runbooks/searchobs-runbook.md#ranker
+      - alert: SearchCacheBreakdown
+        expr: search_cache_hit_ratio < 0.05
+        for: 2m
+        labels:
+          severity: critical
+          service: searchobs
+        annotations:
+          summary: "searchobs cache breakdown"
+          runbook_url: runbooks/searchobs-runbook.md#cache
+      - alert: SearchExperimentRatio
+        expr: abs(search_experiment_sample_ratio - 0.5) > 0.05
+        for: 15m
+        labels:
+          severity: warning
+          service: searchobs
+        annotations:
+          summary: "searchobs experiment sample ratio deviation"
+          runbook_url: runbooks/searchobs-runbook.md#experiment
+      - alert: SearchLogLeakAudit
+        expr: increase(search_log_leak_events_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: critical
+          service: searchobs
+        annotations:
+          summary: "searchobs query log leak audit failure"
+          runbook_url: runbooks/searchobs-runbook.md#logging

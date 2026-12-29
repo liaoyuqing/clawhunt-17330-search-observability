@@ -1,0 +1,4 @@
+$ python3 scripts/check_sources.py
+SOURCES rows=17
+SOURCES OK
+EXIT=0

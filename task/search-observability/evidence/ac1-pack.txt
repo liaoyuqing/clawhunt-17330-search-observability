@@ -1,0 +1,7 @@
+$ bash tests/check_pack.sh
+counts: products=100000 queries=30000 clicks=500000 ranker_versions=4 experiments=3
+dataset_hash_run1=f117859b4c9f7cc47700c6130eac3b3d754f2ce72cea6184f958e5a496c9d717
+dataset_hash_run2=f117859b4c9f7cc47700c6130eac3b3d754f2ce72cea6184f958e5a496c9d717
+deploy_sha256=2b5feabbf1dda4b2df337ae6c3234c38881a2e625c982d24dbbaaa87c6e3c735
+PACK OK
+EXIT=0

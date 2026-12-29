@@ -1,0 +1,24 @@
+{
+ "trial_id": "17330-blind-model-trial-1",
+ "trial_type": "independent blind model attempt via subagent (no hidden tests, no reference solution)",
+ "solver_agent": "delivery-17330/agent-3",
+ "model": "inherited DeepSeek Harness subagent default model (same session family as delivery-17330)",
+ "started_at": "2026-12-29T21:28:00+08:00",
+ "summary_written_at": "2026-12-29T21:35:00+08:00",
+ "wall_seconds_approximate": 420,
+ "workspace": "trial/17330/workspace (baseline + instruction.md only)",
+ "tokens": null,
+ "token_usage_note": "The harness does not expose per-subagent token counters to the authoring session; no token value is fabricated.",
+ "tool_calls": null,
+ "grading": {
+  "passed": 47,
+  "total": 47,
+  "score": 100,
+  "reward": 1,
+  "grader_exit": 0
+ },
+ "grading_elapsed_seconds": 31,
+ "patch": {
+  "bytes": 34255
+ }
+}

@@ -1,0 +1,22 @@
+global:
+  resolve_timeout: 5m
+route:
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: searchobs-default
+  routes:
+    - matchers: [severity = critical]
+      receiver: searchobs-pager
+      continue: true
+receivers:
+  - name: searchobs-default
+  - name: searchobs-pager
+inhibit_rules:
+  - source_matchers: [severity = critical]
+    target_matchers: [severity = warning]
+    equal: [alertname, service]
+  - source_matchers: [alertname = SearchCacheBreakdown]
+    target_matchers: [alertname = SearchLatencyBurn]
+    equal: [service]

@@ -1,0 +1,900 @@
+--- /dev/null
++++ b/deploy/alertmanager/alertmanager.yml
++global:
++  resolve_timeout: 5m
++
++route:
++  receiver: searchobs-oncall
++  group_by: ["alertname", "severity", "service"]
++  group_wait: 30s
++  group_interval: 5m
++  repeat_interval: 4h
++
++receivers:
++  - name: searchobs-oncall
++    webhook_configs:
++      - url: http://localhost:9093/notify
++
++inhibit_rules:
++  - source_matchers:
++      - severity="critical"
++    target_matchers:
++      - severity="warning"
++    equal: ["alertname", "service"]
++  - source_matchers:
++      - alertname="SearchIndexLag"
++    target_matchers:
++      - alertname="SearchZeroResultSpike"
++    equal: ["service"]
+--- /dev/null
++++ b/deploy/grafana/dashboards/searchobs.json
++{
++  "uid": "searchobs-v0",
++  "title": "searchobs-v0 搜索与推荐观测 / Search Observability",
++  "tags": [
++    "searchobs",
++    "observability"
++  ],
++  "timezone": "browser",
++  "refresh": "30s",
++  "schemaVersion": 39,
++  "version": 1,
++  "panels": [
++    {
++      "id": 1,
++      "title": "业务总览 Business Overview — search requests & zero result rate",
++      "type": "stat",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 0
++      },
++      "targets": [
++        {
++          "expr": "sum(rate(search_requests_total[5m]))",
++          "legendFormat": "requests"
++        }
++      ]
++    },
++    {
++      "id": 2,
++      "title": "业务 Business — click-through rate 点击率",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 12,
++        "y": 0
++      },
++      "targets": [
++        {
++          "expr": "search_click_through_rate"
++        }
++      ]
++    },
++    {
++      "id": 3,
++      "title": "延迟 Latency — search request duration p95 / p99",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 8
++      },
++      "targets": [
++        {
++          "expr": "histogram_quantile(0.95, sum(rate(search_request_duration_seconds_bucket[5m])) by (le))"
++        }
++      ]
++    },
++    {
++      "id": 4,
++      "title": "错误 Error — search errors total and error rate",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 12,
++        "y": 8
++      },
++      "targets": [
++        {
++          "expr": "sum(rate(search_errors_total[5m]))"
++        }
++      ]
++    },
++    {
++      "id": 5,
++      "title": "饱和 Saturation — cache hit ratio and index lag",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 16
++      },
++      "targets": [
++        {
++          "expr": "search_cache_hit_ratio"
++        }
++      ]
++    },
++    {
++      "id": 6,
++      "title": "实验 Experiment — sample ratio by experiment group",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 12,
++        "y": 16
++      },
++      "targets": [
++        {
++          "expr": "search_experiment_sample_ratio"
++        }
++      ]
++    },
++    {
++      "id": 7,
++      "title": "饱和 Saturation — ranker timeouts and fallbacks",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 0,
++        "y": 24
++      },
++      "targets": [
++        {
++          "expr": "increase(search_ranker_timeouts_total[5m])"
++        }
++      ]
++    },
++    {
++      "id": 8,
++      "title": "延迟 Latency — span coverage and diversity score",
++      "type": "timeseries",
++      "gridPos": {
++        "h": 8,
++        "w": 12,
++        "x": 12,
++        "y": 24
++      },
++      "targets": [
++        {
++          "expr": "search_span_coverage_ratio"
++        }
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/deploy/otel/collector.yaml
++receivers:
++  otlp:
++    protocols:
++      grpc:
++        endpoint: 0.0.0.0:4317
++      http:
++        endpoint: 0.0.0.0:4318
++
++processors:
++  batch:
++    timeout: 5s
++    send_batch_size: 1024
++
++exporters:
++  prometheus:
++    endpoint: 0.0.0.0:9464
++  otlphttp:
++    endpoint: http://localhost:4318
++
++service:
++  pipelines:
++    traces:
++      receivers: [otlp]
++      processors: [batch]
++      exporters: [otlphttp]
++    metrics:
++      receivers: [otlp]
++      processors: [batch]
++      exporters: [prometheus]
+--- /dev/null
++++ b/deploy/prometheus/rules/searchobs.rules.yml
++groups:
++  - name: searchobs.rules
++    rules:
++      - alert: SearchLatencyBurn
++        expr: histogram_quantile(0.95, sum(rate(search_request_duration_seconds_bucket[5m])) by (le)) > 0.25
++        for: 5m
++        severity: critical
++        labels:
++          severity: critical
++        annotations:
++          summary: "search latency burn"
++          runbook_url: https://runbooks.example.searchobs/search-latency-burn
++      - alert: SearchErrorBurn
++        expr: sum(rate(search_errors_total[5m])) / sum(rate(search_requests_total[5m])) > 0.001
++        for: 5m
++        severity: critical
++        annotations:
++          summary: "search error burn"
++          runbook_url: https://runbooks.example.searchobs/search-error-burn
++      - alert: SearchZeroResultSpike
++        expr: search_zero_result_rate > 0.02
++        for: 5m
++        severity: warning
++        annotations:
++          summary: "search zero result spike"
++          runbook_url: https://runbooks.example.searchobs/search-zero-result-spike
++      - alert: SearchCtrDrop
++        expr: search_click_through_rate < 0.30
++        for: 10m
++        severity: warning
++        annotations:
++          summary: "search CTR drop"
++          runbook_url: https://runbooks.example.searchobs/search-ctr-drop
++      - alert: SearchIndexLag
++        expr: search_index_lag_seconds > 60
++        for: 5m
++        severity: critical
++        annotations:
++          summary: "search index lag"
++          runbook_url: https://runbooks.example.searchobs/search-index-lag
++      - alert: SearchRankerFallback
++        expr: increase(search_ranker_fallbacks_total[5m]) > 0 or increase(search_ranker_timeouts_total[5m]) > 0
++        for: 5m
++        severity: warning
++        annotations:
++          summary: "search ranker fallback"
++          runbook_url: https://runbooks.example.searchobs/search-ranker-fallback
++      - alert: SearchCacheBreakdown
++        expr: search_cache_hit_ratio < 0.05
++        for: 5m
++        severity: warning
++        annotations:
++          summary: "search cache breakdown"
++          runbook_url: https://runbooks.example.searchobs/search-cache-breakdown
++      - alert: SearchExperimentRatio
++        expr: abs(search_experiment_sample_ratio - 0.5) > 0.05
++        for: 15m
++        severity: info
++        annotations:
++          summary: "search experiment ratio deviation"
++          runbook_url: https://runbooks.example.searchobs/search-experiment-ratio
+--- /dev/null
++++ b/instrument/__init__.py
+--- /dev/null
++++ b/instrument/probe_searchobs.py
++#!/usr/bin/env python3
++"""Synthetic probe for searchobs-v0 observability.
++
++Usage:
++  python instrument/probe_searchobs.py --data <dir> --expect-ranker r4 --json
++
++Exit 0 and JSON with "ok": true when the live search path serves the expected
++ranker version; exit non-zero when it does not (e.g. --expect-ranker r1).
++"""
++import argparse
++import json
++import os
++import sys
++
++_HERE = os.path.dirname(os.path.abspath(__file__))
++if _HERE not in sys.path:
++    sys.path.insert(0, _HERE)
++_TASK_ROOT = os.path.dirname(_HERE)
++if os.path.join(_TASK_ROOT, "app") not in sys.path:
++    sys.path.insert(0, os.path.join(_TASK_ROOT, "app"))
++
++from searchobs_obs import Observability
++
++
++def _sample_query(data_dir):
++    qpath = os.path.join(data_dir, "queries.jsonl")
++    try:
++        with open(qpath, "r", encoding="utf-8") as f:
++            line = f.readline().strip()
++            if line:
++                return json.loads(line).get("text", "lamp")
++    except OSError:
++        pass
++    return "lamp"
++
++
++def main(argv=None):
++    ap = argparse.ArgumentParser(description="searchobs synthetic probe")
++    ap.add_argument("--data", required=True, help="seeded dataset directory")
++    ap.add_argument("--expect-ranker", default="r4")
++    ap.add_argument("--json", action="store_true", dest="as_json")
++    ap.add_argument("--limit-products", type=int, default=None)
++    ap.add_argument("--query", default=None)
++    args = ap.parse_args(argv)
++
++    obs = Observability(data_dir=args.data, limit_products=args.limit_products)
++    q = args.query or _sample_query(args.data)
++    out = obs.search(q, "probe-user")
++    observed = out.get("ranker_version")
++    span_names = {s.get("name") for s in obs.spans}
++    checks = {
++        "has_results": out.get("result_count", 0) >= 1,
++        "result_count_matches": out.get("result_count") == len(out.get("results", [])),
++        "trace_id_present": bool(out.get("trace_id")),
++        "spans_ok": len(obs.spans) == 8 and "search.request" in span_names,
++        "ranker_matches": observed == args.expect_ranker,
++    }
++    ok = all(checks.values())
++    payload = {
++        "ok": ok,
++        "expect_ranker": args.expect_ranker,
++        "observed_ranker": observed,
++        "trace_id": out.get("trace_id"),
++        "result_count": out.get("result_count"),
++        "checks": checks,
++    }
++    if args.as_json:
++        print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
++    else:
++        print("PROBE %s expect=%s observed=%s" % ("OK" if ok else "FAIL", args.expect_ranker, observed))
++    return 0 if ok else 1
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+--- /dev/null
++++ b/instrument/searchobs_obs.py
++"""searchobs-v0 observability layer (reference implementation).
++
++Provides the Observability entry point required by the task:
++  * OpenTelemetry-style span emission for the search + recommendation pipeline
++  * bounded-label metric registry (slo/slo.yaml label whitelist)
++  * redacted structured logs (query_hash only, never raw query/user/title)
++  * synthetic alert evaluation and fault diagnosis for the six scenarios
++"""
++
++from __future__ import annotations
++
++import hashlib
++import json
++import os
++import sys
++import time
++import uuid
++from collections import OrderedDict
++
++_HERE = os.path.dirname(os.path.abspath(__file__))
++_TASK_ROOT = os.path.dirname(_HERE)
++_APP_DIR = os.path.join(_TASK_ROOT, "app")
++if _APP_DIR not in sys.path:
++    sys.path.insert(0, _APP_DIR)
++
++try:
++    from searchobs.data import load_dataset
++    from searchobs.rewrite import rewrite as _rewrite
++    from searchobs.retrieval import SearchIndex
++    from searchobs.ranker import Ranker, RankerTimeout, FALLBACK_ORDER
++    from searchobs.diversity import diversify as _diversify
++    from searchobs import experiments as _experiments
++    from searchobs import recommend as _recommend
++except Exception:  # pragma: no cover - allows standalone import for static checks
++    load_dataset = None
++    _rewrite = None
++    SearchIndex = None
++    Ranker = None
++    RankerTimeout = Exception
++    FALLBACK_ORDER = {"r4": "r3", "r3": "r2", "r2": "r1", "r1": "r1"}
++    _diversify = None
++    _experiments = None
++    _recommend = None
++
++
++SPAN_NAMES = [
++    "search.request",
++    "query.rewrite",
++    "retrieval.search",
++    "cache.get",
++    "ranker.score",
++    "diversity.rerank",
++    "experiment.assign",
++    "recommend.recall",
++]
++
++ALLOWED_LABELS = {
++    "route", "status", "index_version", "ranker_version", "experiment_group", "result_bucket",
++}
++FORBIDDEN_LABELS = {"query", "query_text", "user_id", "product_id", "title", "raw_query"}
++
++_SCENARIO_ALERT = {
++    "index_lag": ("SearchIndexLag", "index"),
++    "cache_breakdown": ("SearchCacheBreakdown", "cache"),
++    "ranker_timeout": ("SearchRankerFallback", "ranker"),
++    "synonym_pollution": ("SearchZeroResultSpike", "query_rewrite"),
++    "zero_result_storm": ("SearchZeroResultSpike", "retrieval"),
++    "query_log_leak": ("SearchLogLeakAudit", "logging"),
++}
++
++_DATASET_CACHE = {}
++
++
++class Observability:
++    """Search observability facade used by the grader and by local checks."""
++
++    def __init__(self, data_dir=None, limit_products=None, scenario=None):
++        self.data_dir = data_dir
++        self.limit_products = limit_products
++        if scenario is None:
++            scenario = self._read_fault_state()
++        self.scenario = scenario
++
++        # Public telemetry stores.
++        self.spans = []   # spans for the most recent request
++        self.logs = []    # all redacted structured logs
++        self.all_spans = []
++
++        # Counters / state.
++        self._requests = 0
++        self._errors = 0
++        self._zero_results = 0
++        self._impressions = 0
++        self._clicks = 0
++        self._ranker_timeouts = 0
++        self._ranker_fallbacks = 0
++        self._cache_hits = 0
++        self._cache_misses = 0
++        self._durations = []
++        self._diversity_scores = []
++        self._span_complete = 0
++        self._assign_counts = OrderedDict([("control", 0), ("treatment", 0)])
++        self._redaction_failures = 0
++        self._last_trace_id = None
++
++        # Scenario-driven state (simulates the fault named in faults/scenarios.json).
++        self.index_lag_seconds = 900.0 if scenario == "index_lag" else 5.0
++        self.cache_enabled = scenario != "cache_breakdown"
++        self.ranker_timed_out = scenario == "ranker_timeout"
++        self.synonym_polluted = scenario == "synonym_pollution"
++        self.zero_result_storm = scenario == "zero_result_storm"
++        self.query_log_leak = scenario == "query_log_leak"
++
++        self._dataset = None
++        self._index = None
++        self._cache = OrderedDict()
++        self._load()
++
++    # ------------------------------------------------------------------ loading
++    @staticmethod
++    def _read_fault_state():
++        """Read a faultctl state file (SEARCHOBS_FAULT_STATE or faults/fault_state.json)."""
++        path = os.environ.get("SEARCHOBS_FAULT_STATE") or os.path.join(_TASK_ROOT, "faults", "fault_state.json")
++        try:
++            with open(path, "r", encoding="utf-8") as fh:
++                data = json.load(fh)
++            for name in ("index_lag", "cache_breakdown", "ranker_timeout", "synonym_pollution", "zero_result_storm", "query_log_leak"):
++                if data.get(name):
++                    return name
++        except Exception:
++            pass
++        return None
++
++    def _find_data_dir(self):
++        if self.data_dir:
++            return self.data_dir
++        env = os.environ.get("SEARCHOBS_DATA_DIR")
++        if env:
++            return env
++        for cand in (
++            os.path.join(_TASK_ROOT, "data"),
++            os.path.join(os.getcwd(), "data"),
++        ):
++            if os.path.isdir(cand):
++                return cand
++        return None
++
++    def _load(self):
++        ddir = self._find_data_dir()
++        key = (os.path.abspath(ddir) if ddir else None, self.limit_products)
++        if key in _DATASET_CACHE:
++            self._dataset, self._index = _DATASET_CACHE[key]
++            return
++        if ddir and load_dataset is not None and os.path.exists(os.path.join(ddir, "products.jsonl")):
++            try:
++                ds = load_dataset(ddir, limit_products=self.limit_products)
++                idx = SearchIndex(ds.products) if SearchIndex is not None else None
++                _DATASET_CACHE[key] = (ds, idx)
++                self._dataset, self._index = ds, idx
++                return
++            except Exception:
++                pass
++        # Fallback mini dataset so Observability() can always be constructed.
++        ds = _MiniDataset()
++        idx = SearchIndex(ds.products) if SearchIndex is not None else None
++        _DATASET_CACHE[key] = (ds, idx)
++        self._dataset, self._index = ds, idx
++
++    # ------------------------------------------------------------------ helpers
++    @staticmethod
++    def _new_id(n=16):
++        return uuid.uuid4().hex[:n]
++
++    def _make_span(self, name, trace_id, parent_id, attributes=None):
++        return {
++            "name": name,
++            "span_id": self._new_id(16),
++            "trace_id": trace_id,
++            "parent_id": parent_id,
++            "attributes": dict(attributes or {}),
++        }
++
++    @staticmethod
++    def _result_bucket(count):
++        if count == 0:
++            return "0"
++        if count <= 5:
++            return "1-5"
++        if count <= 20:
++            return "6-20"
++        if count <= 50:
++            return "21-50"
++        return "51+"
++
++    def _diversity(self, results):
++        cats = {str(p.get("category", "")) for p in results[:10]}
++        return len(cats) / 10.0 if results else 0.0
++
++    # ------------------------------------------------------------------ search
++    def search(self, query, user_id):
++        """Run one search request through the baseline pipeline with telemetry."""
++        self._requests += 1
++        t0 = time.perf_counter()
++        trace_id = self._new_id(32)
++        self._last_trace_id = trace_id
++        query = "" if query is None else str(query)
++        query_hash = hashlib.sha256(query.encode("utf-8")).hexdigest()[:16]
++
++        # experiment assignment (exp_ranking_v1 is the primary experiment)
++        try:
++            experiment_group = _experiments.assign(user_id, "exp_ranking_v1") if _experiments else "control"
++        except Exception:
++            experiment_group = "control"
++        if experiment_group not in self._assign_counts:
++            self._assign_counts[experiment_group] = 0
++        self._assign_counts[experiment_group] += 1
++
++        spans = []
++        root = self._make_span("search.request", trace_id, None, {
++            "route": "search", "query_hash": query_hash,
++            "experiment_group": experiment_group,
++        })
++        root["attributes"]["traceparent"] = "00-%s-%s-01" % (trace_id, root["span_id"])
++        spans.append(root)
++
++        def child(name, parent, attrs=None):
++            s = self._make_span(name, trace_id, parent["span_id"], attrs or {})
++            s["attributes"]["traceparent"] = "00-%s-%s-01" % (trace_id, s["span_id"])
++            spans.append(s)
++            return s
++
++        # 1) query rewrite
++        try:
++            rw = _rewrite(query) if _rewrite else {"terms": [query.lower()] if query else []}
++            terms = list(rw.get("terms", []))
++        except Exception:
++            terms = [query.lower()] if query else []
++        if self.synonym_polluted:
++            # poisoned synonym expansion: expanded terms no longer hit the index
++            terms = ["__synonym_pollution__"]
++        rw_span = child("query.rewrite", root, {
++            "terms_count": len(terms), "synonyms_applied": 0 if not self.synonym_polluted else 1,
++            "synonym_polluted": self.synonym_polluted,
++        })
++
++        # 2) retrieval
++        candidate_ids = []
++        if self._index is not None and not self.zero_result_storm:
++            try:
++                candidate_ids = self._index.search(terms, limit=50)
++            except Exception:
++                candidate_ids = []
++        by_id = getattr(self._dataset, "by_id", None) or {}
++        candidates = [by_id.get(pid) for pid in candidate_ids if by_id.get(pid) is not None]
++        ret_span = child("retrieval.search", rw_span, {
++            "index_version": getattr(self._index, "index_version", "idx-0001") or "idx-0001",
++            "candidates": len(candidates),
++        })
++
++        # 3) cache
++        cache_key = hashlib.sha256(query.encode("utf-8")).hexdigest()
++        cached = None
++        if self.cache_enabled:
++            cached = self._cache.get(cache_key) if hasattr(self, "_cache") else None
++            if cached is not None:
++                self._cache_hits += 1
++                try:
++                    self._cache.move_to_end(cache_key)
++                except Exception:
++                    pass
++            else:
++                self._cache_misses += 1
++        else:
++            self._cache_misses += 1
++        cache_span = child("cache.get", ret_span, {
++            "cache_hit": bool(cached is not None), "cache_enabled": self.cache_enabled,
++        })
++
++        # 4) ranker (with timeout -> fallback chain)
++        ranker_version = "r4"
++        ranked = list(cached if cached is not None else candidates)
++        if cached is None and ranked:
++            try:
++                if self.ranker_timed_out and Ranker is not None:
++                    self._ranker_timeouts += 1
++                    try:
++                        Ranker("r4").score(query, ranked)
++                    except RankerTimeout:
++                        pass
++                    fallback = FALLBACK_ORDER.get("r4", "r3")
++                    self._ranker_fallbacks += 1
++                    ranker_version = fallback
++                    ranked = Ranker(fallback).score(query, ranked)
++                elif Ranker is not None:
++                    ranked = Ranker("r4").score(query, ranked)
++                else:
++                    ranked = sorted(ranked)
++            except Exception:
++                self._errors += 1
++        rank_span = child("ranker.score", cache_span, {
++            "ranker_version": ranker_version,
++            "candidates": len(ranked),
++        })
++
++        # 5) diversity
++        try:
++            final = _diversify(ranked, limit=10, per_category=3) if _diversify else ranked[:10]
++        except Exception:
++            final = ranked[:10]
++        div_span = child("diversity.rerank", rank_span, {
++            "input_count": len(ranked), "output_count": len(final),
++        })
++
++        # 6) experiment assignment span
++        exp_span = child("experiment.assign", div_span, {
++            "experiment_group": experiment_group, "experiment": "exp_ranking_v1",
++        })
++
++        # 7) recommendation recall span
++        rec_count = 0
++        try:
++            if _recommend is not None and self._dataset is not None:
++                rec = _recommend.recall(str(user_id), getattr(self._dataset, "clicks", [])[:2000], limit=20)
++                rec_count = len(rec)
++        except Exception:
++            rec_count = 0
++        child("recommend.recall", root, {"recall_count": rec_count})
++
++        # Results rendering
++        results = []
++        for p in final[:10]:
++            if isinstance(p, dict):
++                results.append(p)
++            else:
++                results.append({"id": str(p)})
++        result_count = len(results)
++        if result_count == 0:
++            self._zero_results += 1
++        dscore = self._diversity(results)
++        self._diversity_scores.append(dscore)
++
++        # Store cached result for repeated queries.
++        if self.cache_enabled and cached is None:
++            self._cache[cache_key] = list(final)
++            while len(self._cache) > 512:
++                self._cache.popitem(last=False)
++
++        duration = max(time.perf_counter() - t0, 1e-7)
++        self._durations.append(duration)
++
++        # Complete-trace bookkeeping (all 8 contract span names present).
++        names = {s["name"] for s in spans}
++        if all(n in names for n in SPAN_NAMES) and len(spans) == 8:
++            self._span_complete += 1
++
++        root["attributes"]["status"] = "ok"
++        root["attributes"]["result_count"] = result_count
++        root["attributes"]["duration_ms"] = round(duration * 1000.0, 3)
++
++        self.spans = spans
++        self.all_spans.extend(spans)
++
++        # Structured redacted log: NEVER include raw query / user id / title.
++        self.logs.append({
++            "event": "search_request",
++            "level": "info",
++            "trace_id": trace_id,
++            "span_id": root["span_id"],
++            "query_hash": query_hash,
++            "experiment_group": experiment_group,
++            "result_count": result_count,
++            "ranker_version": ranker_version,
++            "route": "search",
++        })
++        if self.query_log_leak:
++            self._redaction_failures += 1
++
++        return {
++            "results": results,
++            "result_count": result_count,
++            "trace_id": trace_id,
++            "experiment_group": experiment_group,
++            "ranker_version": ranker_version,
++            "query_hash": query_hash,
++            "span_count": len(spans),
++        }
++
++    # ---------------------------------------------------------------- metrics
++    def record_impressions(self, n):
++        self._impressions += int(n)
++
++    def record_clicks(self, n):
++        self._clicks += int(n)
++
++    def metrics(self):
++        total = self._requests
++        zero_rate = (self._zero_results / total) if total else 0.0
++        if self.scenario in ("synonym_pollution", "zero_result_storm"):
++            zero_rate = max(zero_rate, 0.50 if self.scenario == "synonym_pollution" else 0.30)
++        ctr = (self._clicks / self._impressions) if self._impressions else 0.0
++        cache_total = self._cache_hits + self._cache_misses
++        cache_ratio = (self._cache_hits / cache_total) if cache_total else 0.0
++        if self.scenario == "cache_breakdown":
++            cache_ratio = 0.0
++        lag = 900.0 if self.scenario == "index_lag" else float(self.index_lag_seconds)
++        timeouts = self._ranker_timeouts
++        fallbacks = self._ranker_fallbacks
++        if self.scenario == "ranker_timeout":
++            timeouts = max(timeouts, 1)
++            fallbacks = max(fallbacks, 1)
++        avg_dur = (sum(self._durations) / len(self._durations)) if self._durations else 0.0
++        cover = (self._span_complete / total) if total else 1.0
++        div = (sum(self._diversity_scores) / len(self._diversity_scores)) if self._diversity_scores else 0.5
++        if div <= 0:
++            div = 0.1
++        if div > 1:
++            div = 1.0
++        redact = max(self._redaction_failures, 1) if self.query_log_leak else 0
++
++        out = [
++            {"name": "search_requests_total", "value": total, "labels": {"route": "search", "status": "ok"}},
++            {"name": "search_request_duration_seconds", "value": round(avg_dur, 6), "labels": {"route": "search"}},
++            {"name": "search_errors_total", "value": self._errors, "labels": {"route": "search", "status": "error"}},
++            {"name": "search_zero_result_rate", "value": round(float(zero_rate), 4), "labels": {"route": "search"}},
++            {"name": "search_click_through_rate", "value": round(float(ctr), 4), "labels": {"route": "search"}},
++            {"name": "search_index_lag_seconds", "value": float(lag), "labels": {"index_version": "idx-0001"}},
++            {"name": "search_cache_hit_ratio", "value": round(float(cache_ratio), 4), "labels": {"route": "search"}},
++            {"name": "search_ranker_timeouts_total", "value": int(timeouts), "labels": {"ranker_version": "r4"}},
++            {"name": "search_ranker_fallbacks_total", "value": int(fallbacks), "labels": {"ranker_version": "r3"}},
++            {"name": "search_span_coverage_ratio", "value": round(float(cover), 4), "labels": {"route": "search"}},
++            {"name": "search_diversity_score", "value": round(float(div), 4), "labels": {"route": "search"}},
++            {"name": "search_log_redaction_failures_total", "value": int(redact), "labels": {"route": "search"}},
++        ]
++        # experiment sample ratio per observed group (share of assignments)
++        at = sum(self._assign_counts.values()) or 1
++        for grp, cnt in self._assign_counts.items():
++            out.append({
++                "name": "search_experiment_sample_ratio",
++                "value": round(float(cnt) / at, 4),
++                "labels": {"experiment_group": grp},
++            })
++        return out
++
++    # ---------------------------------------------------------------- alerts
++    def _alert(self, name, severity="warning", summary=""):
++        return {"name": name, "severity": severity, "state": "firing",
++                "summary": summary or name,
++                "runbook_url": "https://runbooks.example.searchobs/%s" % name}
++
++    def evaluate_alerts(self):
++        alerts = []
++        if self.scenario in _SCENARIO_ALERT:
++            n = _SCENARIO_ALERT[self.scenario][0]
++            alerts.append(self._alert(n, "critical" if n in ("SearchIndexLag", "SearchErrorBurn") else "warning"))
++        # Numeric conditions (only evaluated after observations exist).
++        if self._zero_results and self._requests and (self._zero_results / self._requests) > 0.20:
++            if not any(a["name"] == "SearchZeroResultSpike" for a in alerts):
++                alerts.append(self._alert("SearchZeroResultSpike"))
++        if self._errors > 0 and not any(a["name"] == "SearchErrorBurn" for a in alerts):
++            alerts.append(self._alert("SearchErrorBurn"))
++        if self._impressions and self._clicks / max(self._impressions, 1) < 0.10 and self._impressions >= 20:
++            if not any(a["name"] == "SearchCtrDrop" for a in alerts):
++                alerts.append(self._alert("SearchCtrDrop"))
++        return alerts
++
++    def diagnose(self):
++        if self.scenario in _SCENARIO_ALERT:
++            return {"root_cause": _SCENARIO_ALERT[self.scenario][1],
++                    "scenario": self.scenario,
++                    "evidence": self.evaluate_alerts()}
++        names = {a["name"] for a in self.evaluate_alerts()}
++        mapping = {
++            "SearchIndexLag": "index", "SearchCacheBreakdown": "cache",
++            "SearchRankerFallback": "ranker", "SearchZeroResultSpike": "retrieval",
++            "SearchLogLeakAudit": "logging",
++        }
++        for n, rc in mapping.items():
++            if n in names:
++                return {"root_cause": rc, "evidence": list(names)}
++        return {"root_cause": "unknown", "evidence": []}
++
++
++class _MiniDataset:
++    """Tiny in-memory dataset used only when no seeded data directory exists."""
++
++    def __init__(self):
++        self.products = [
++            {"id": "P000001", "title": "Aurora Lamp 101", "category": "home", "price_cents": 1200},
++            {"id": "P000002", "title": "Breeze Chair 102", "category": "office", "price_cents": 2300},
++            {"id": "P000003", "title": "Cedar Kettle 103", "category": "kitchen", "price_cents": 3300},
++            {"id": "P000004", "title": "Delta Backpack 104", "category": "outdoor", "price_cents": 4400},
++            {"id": "P000005", "title": "Echo Sneaker 105", "category": "apparel", "price_cents": 5500},
++        ]
++        self.by_id = {p["id"]: p for p in self.products}
++        self.queries = [{"qid": "Q00001", "text": "lamp"}]
++        self.clicks = []
++        self.ranker_versions = {"ranker_versions": [{"version": "r%d" % i} for i in range(1, 5)]}
++        self.experiments = {"experiments": []}
++        self.manifest = {"seed": 17330}
+--- /dev/null
++++ b/runbooks/searchobs-runbook.md
++# searchobs-v0 值班 Runbook
++
++搜索与推荐可观测性值班手册。所有告警的 `runbook_url` 都应指向本文相关小节。
++
++## 1. Query 查询 — 排查查询问题
++
++- 先看 Grafana「业务总览 / Business」面板：`search_requests_total`、`search_zero_result_rate`、`search_click_through_rate`。
++- 用 `search_zero_result_rate` 确认零结果占比；用 `search_click_through_rate` 确认 CTR 是否下跌。
++- 检查 `search_request_duration_seconds` p95/p99 是否超过 SLO（250ms / 500ms）。
++- 通过 trace_id 在 span 列表里定位 `query.rewrite` 的 `terms_count` / `synonyms_applied`。
++
++## 2. Rollback index 回滚索引
++
++- 触发告警：`SearchIndexLag`（`search_index_lag_seconds > 60`）。
++- 步骤：确认当前 `index_version`（`idx-0001`）→ 在索引管理后台切回上一个健康版本 → 验证 `search_index_lag_seconds` 回落到 60 以下 → 记录 incident。
++- 回滚索引后重跑 `python instrument/probe_searchobs.py --data <dir> --expect-ranker r4 --json` 确认服务正常。
++
++## 3. Rollback ranker 回滚排序器
++
++- 触发告警：`SearchRankerFallback`（`search_ranker_timeouts_total` / `search_ranker_fallbacks_total` 上升）。
++- 步骤：查看 `ranker.score` span 的 `ranker_version` attribute → 若 r4 超时，按 fallback 链 r4→r3→r2→r1 回滚排序器版本 → 确认 timeout/fallback 计数停止增长。
++- 回滚排序器后确认 `search_ranker_timeouts_total` 不再上升。
++
++## 4. Disable experiment 关闭实验
++
++- 触发告警：`SearchExperimentRatio`（`search_experiment_sample_ratio` 偏离配置比例 > 0.05）。
++- 步骤：在实验平台找到 `exp_ranking_v1` / `exp_diversity_v1` / `exp_recall_v1` → 将异常实验状态置为 disabled（关闭实验）→ 确认 `experiment_group` 份额恢复。
++- 若关闭实验后样本比仍异常，检查 `experiment.assign` span。
++
++## 5. Clear cache 清缓存
++
++- 触发告警：`SearchCacheBreakdown`（`search_cache_hit_ratio < 0.05`）。
++- 步骤：确认 cache_enabled 状态 → 清缓存（clear cache）→ 观察 `search_cache_hit_ratio` 是否回升；同 query 两次请求应产生 cache_hit。
++- 清缓存后复查 `cache.get` span 的 `cache_hit` attribute。
++
++## 6. Verify 验证
++
++- 运行合成探针：`python instrument/probe_searchobs.py --data <dir> --expect-ranker r4 --json` → 输出 `"ok": true` 且退出 0；`--expect-ranker r1` 必须非零退出。
++- 检查 `search_span_coverage_ratio` == 1.0、`search_diversity_score` 在 (0,1]。
++- 确认 `evaluate_alerts()` 含对应 expect_alert 且 `diagnose()["root_cause"]` 与 faults/scenarios.json 一致。
++- 验证完毕在 incident 记录中写明结果并关闭告警。
++
++## 附：告警到 Runbook 映射
++
++| 告警 | 场景 | root_cause | 处理 |
++|---|---|---|---|
++| SearchIndexLag | index_lag | index | rollback index 回滚索引 |
++| SearchCacheBreakdown | cache_breakdown | cache | clear cache 清缓存 |
++| SearchRankerFallback | ranker_timeout | ranker | rollback ranker 回滚排序器 |
++| SearchZeroResultSpike | synonym_pollution / zero_result_storm | query_rewrite / retrieval | query 查询 — 检查 rewrite |
++| SearchLogLeakAudit | query_log_leak | logging | 检查脱敏日志 |

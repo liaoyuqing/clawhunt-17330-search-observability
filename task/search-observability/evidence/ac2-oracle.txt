@@ -1,0 +1,50 @@
+$ python tests/grade.py --root . --data-dir <seeded-data-dir>
+[PASS] file.obsmodule :: ok
+[PASS] api.observability :: class Observability
+[PASS] api.search_fields :: keys=results,result_count,trace_id,experiment_group,ranker_version count>=1
+[PASS] trace.span_count :: n=8
+[PASS] trace.names :: missing=[]
+[PASS] trace.single_trace :: trace_ids=1
+[PASS] trace.single_root :: roots=1
+[PASS] trace.parent_exists :: orphans=[]
+[PASS] trace.traceparent :: traceparent on non-root spans
+[PASS] trace.index_version_attr :: retrieval attr index_version=idx-0001
+[PASS] trace.ranker_version_attr :: ranker.score attr ranker_version
+[PASS] metrics.required_names :: missing=[]
+[PASS] metrics.label_allowlist :: bad=[]
+[PASS] metrics.no_forbidden_values :: bad=[]
+[PASS] metrics.zero_result_denominator :: value=0.5
+[PASS] metrics.ctr_math :: value=0.3
+[PASS] metrics.index_lag :: healthy=0.0 lag=900.0
+[PASS] metrics.cache_hit :: value=0.5
+[PASS] metrics.ranker_timeout_fallback :: timeouts=1.0 fallbacks=1.0
+[PASS] metrics.experiment_ratio :: groups={'treatment': 93, 'control': 107}
+[PASS] metrics.coverage :: value=1.0
+[PASS] metrics.diversity :: value=0.5
+[PASS] logs.keys :: n=1
+[PASS] logs.no_raw_query_user :: redacted
+[PASS] logs.query_hash :: sha256 prefix af7f625347a11038
+[PASS] dashboards.json :: panels=6
+[PASS] dashboards.titles :: five categories
+[PASS] dashboards.targets :: panel targets
+[PASS] alerts.names :: missing=[]
+[PASS] alerts.for_and_annotations :: for/severity/runbook_url
+[PASS] alerts.inhibition :: inhibit+routes
+[PASS] probe.healthy :: exit0 ok
+[PASS] probe.detects_wrong_ranker :: exit!=0 on wrong ranker
+[PASS] runbook.query :: keyword
+[PASS] runbook.rollback_index :: keyword
+[PASS] runbook.rollback_ranker :: keyword
+[PASS] runbook.disable_experiment :: keyword
+[PASS] runbook.clear_cache :: keyword
+[PASS] runbook.verify :: keyword
+[PASS] scenario.index_lag :: alerts=['SearchIndexLag', 'SearchCacheBreakdown'] cause=index
+[PASS] scenario.cache_breakdown :: alerts=['SearchCacheBreakdown'] cause=cache
+[PASS] scenario.ranker_timeout :: alerts=['SearchCacheBreakdown', 'SearchRankerFallback'] cause=ranker
+[PASS] scenario.synonym_pollution :: alerts=['SearchCacheBreakdown', 'SearchZeroResultSpike'] cause=query_rewrite
+[PASS] scenario.zero_result_storm :: alerts=['SearchCacheBreakdown', 'SearchZeroResultSpike'] cause=retrieval
+[PASS] scenario.query_log_leak :: alerts=['SearchCacheBreakdown', 'SearchLogLeakAudit'] cause=logging
+[PASS] otel.collector :: otlp+batch+prom
+[PASS] privacy.no_leak_in_files :: artifact scan files=7
+SCORE=47/47 100.00 REWARD=1.0
+EXIT=0

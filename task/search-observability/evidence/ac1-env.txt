@@ -1,0 +1,4 @@
+$ bash tests/check_env.sh
+seed manifest: products=100000 queries=30000 clicks=500000 ranker_versions=4 experiments=3 dataset_hash=f117859b4c9f7cc47700c6130eac3b3d754f2ce72cea6184f958e5a496c9d717
+SEARCHOBS ENV OK
+EXIT=0

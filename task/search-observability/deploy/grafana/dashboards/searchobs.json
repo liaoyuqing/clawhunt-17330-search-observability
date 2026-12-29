@@ -1,0 +1,156 @@
+{
+ "uid": "searchobs-main",
+ "title": "searchobs-v0 可观测性总览",
+ "schemaVersion": 39,
+ "version": 1,
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "refresh": "30s",
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "业务 Business — 搜索请求量 / 零结果率 / CTR",
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(search_requests_total[5m]))",
+     "legendFormat": "requests/s"
+    },
+    {
+     "refId": "B",
+     "expr": "search_zero_result_rate",
+     "legendFormat": "zero_result_rate"
+    },
+    {
+     "refId": "C",
+     "expr": "search_click_through_rate",
+     "legendFormat": "ctr"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "延迟 Latency — p95 / p99 / 排序耗时",
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 0
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.95, sum(rate(search_request_duration_seconds_bucket[5m])) by (le))",
+     "legendFormat": "p95"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.99, sum(rate(search_request_duration_seconds_bucket[5m])) by (le))",
+     "legendFormat": "p99"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "错误 Errors — 错误率与错误燃烧率",
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 0,
+    "y": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(search_errors_total[5m])) / sum(rate(search_requests_total[5m]))",
+     "legendFormat": "error_ratio"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "饱和 Saturation — 缓存命中 / 索引滞后 / 排序超时",
+   "gridPos": {
+    "h": 8,
+    "w": 12,
+    "x": 12,
+    "y": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "search_cache_hit_ratio",
+     "legendFormat": "cache_hit_ratio"
+    },
+    {
+     "refId": "B",
+     "expr": "search_index_lag_seconds",
+     "legendFormat": "index_lag_seconds"
+    },
+    {
+     "refId": "C",
+     "expr": "rate(search_ranker_timeouts_total[5m])",
+     "legendFormat": "ranker_timeouts/s"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "实验 Experiment guardrail — 样本比与多样性",
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 16
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "search_experiment_sample_ratio",
+     "legendFormat": "{{experiment_group}}"
+    },
+    {
+     "refId": "B",
+     "expr": "search_diversity_score",
+     "legendFormat": "diversity_score"
+    },
+    {
+     "refId": "C",
+     "expr": "search_span_coverage_ratio",
+     "legendFormat": "span_coverage"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "排序 Ranker version — 超时与回退",
+   "gridPos": {
+    "h": 8,
+    "w": 24,
+    "x": 0,
+    "y": 24
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "rate(search_ranker_fallbacks_total[5m])",
+     "legendFormat": "fallbacks/s"
+    }
+   ]
+  }
+ ]
+}
